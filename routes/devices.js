@@ -1,9 +1,14 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Device = require('../models/Device');
 
+const memoryDevices = [];
+const isDbReady = () => mongoose.connection.readyState === 1;
+
 router.get('/', async (req, res) => {
   try {
+    if (!isDbReady()) return res.json(memoryDevices);
     const devices = await Device.find().sort({ updatedAt: -1 });
     res.json(devices);
   } catch (err) {
