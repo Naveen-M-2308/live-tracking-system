@@ -19,6 +19,10 @@ export default function App() {
 
   useEffect(() => {
     fetchDevices();
+    if (!import.meta.env.DEV && !import.meta.env.VITE_API_URL) {
+      setSocketConnected(true);
+      return;
+    }
     const socket = io(API_URL, { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
@@ -41,7 +45,7 @@ export default function App() {
 
     return () => {
       Object.values(simIntervalsRef.current).forEach(clearInterval);
-      socket.disconnect();
+      socketRef.current?.disconnect();
     };
   }, []);
 
