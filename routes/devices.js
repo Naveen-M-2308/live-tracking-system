@@ -22,12 +22,26 @@ router.post('/', async (req, res) => {
     if (!deviceId || !name) {
       return res.status(400).json({ error: 'deviceId and name are required' });
     }
+    const initialLat = typeof lat === 'number' ? lat : 28.6139;
+    const initialLng = typeof lng === 'number' ? lng : 77.209;
+    if (!isDbReady()) {
+      const existingMem = memoryDevices.find((d) => d.deviceId === deviceId);
+      if (existingMem) return res.status(409).json({ error: 'Device with this ID already exists' });
+      const newMem = {
+        deviceId,
+        name,
+        type: type || 'asset',
+        status: 'active',
+        currentLocation: { lat: initialLat, lng: initialLng, speed: 0, heading: 0, updatedAt: new Date() },
+        history: [{ lat: initialLat, lng: initialLng, speed: 0, heading: 0, timestamp: new Date() }],
+      };
+      memoryDevices.unshift(newMem);
+      return res.status(201).json(newMem);
+    }
     const existing = await Device.findOne({ deviceId });
     if (existing) {
       return res.status(409).json({ error: 'Device with this ID already exists' });
     }
-    const initialLat = typeof lat === 'number' ? lat : 28.6139;
-    const initialLng = typeof lng === 'number' ? lng : 77.209;
     const device = new Device({
       deviceId,
       name,

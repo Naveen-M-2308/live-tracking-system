@@ -75,13 +75,17 @@ export default function App() {
       const deviceId = `IP-${data.ip}`;
       const existing = devices.find((d) => d.deviceId === deviceId);
       if (existing) {
-        await fetch(`${API_URL}/api/devices/${encodeURIComponent(deviceId)}/location`, {
+        const updateRes = await fetch(`${API_URL}/api/devices/${encodeURIComponent(deviceId)}/location`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ lat: data.lat, lng: data.lng, speed: 0, heading: 0 }),
         });
+        if (updateRes.ok) {
+          const updated = await updateRes.json();
+          setDevices((prev) => prev.map((d) => (d.deviceId === deviceId ? updated : d)));
+        }
       } else {
-        await fetch(`${API_URL}/api/devices`, {
+        const createRes = await fetch(`${API_URL}/api/devices`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -92,6 +96,12 @@ export default function App() {
             lng: data.lng,
           }),
         });
+        if (createRes.ok) {
+          const created = await createRes.json();
+          setDevices((prev) =>
+            prev.some((d) => d.deviceId === created.deviceId) ? prev : [created, ...prev]
+          );
+        }
       }
       setSelectedId(deviceId);
     } catch (err) {
@@ -104,6 +114,8 @@ export default function App() {
   async function handleDeleteDevice(deviceId, e) {
     e.stopPropagation();
     stopSimulation(deviceId);
+    setDevices((prev) => prev.filter((d) => d.deviceId !== deviceId));
+    setSelectedId((prev) => (prev === deviceId ? null : prev));
     try {
       await fetch(`${API_URL}/api/devices/${encodeURIComponent(deviceId)}`, {
         method: 'DELETE',
